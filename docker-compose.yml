@@ -1,0 +1,60 @@
+version: '3.9'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mcpanel-backend
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - JWT_SECRET=${JWT_SECRET}
+      - PROXMOX_HOST=${PROXMOX_HOST}
+      - PROXMOX_PORT=${PROXMOX_PORT:-8006}
+      - PROXMOX_USER=${PROXMOX_USER:-root@pam}
+      - PROXMOX_PASSWORD=${PROXMOX_PASSWORD}
+      - PROXMOX_NODE=${PROXMOX_NODE:-pve}
+      - PROXMOX_VERIFY_SSL=${PROXMOX_VERIFY_SSL:-false}
+      - DB_PATH=/app/data/mcpanel.db
+      - UPLOAD_DIR=/app/uploads
+      - BACKUP_DIR=/app/backups
+      - BACKUP_MAX_KEEP=${BACKUP_MAX_KEEP:-10}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@example.com}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
+    volumes:
+      - mcpanel_data:/app/data
+      - mcpanel_uploads:/app/uploads
+      - mcpanel_backups:/app/backups
+    networks:
+      - mcpanel
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - REACT_APP_API_URL=${REACT_APP_API_URL:-http://localhost:3001/api}
+        - REACT_APP_WS_URL=${REACT_APP_WS_URL:-ws://localhost:3001/ws}
+    container_name: mcpanel-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - mcpanel
+
+volumes:
+  mcpanel_data:
+  mcpanel_uploads:
+  mcpanel_backups:
+
+networks:
+  mcpanel:
+    driver: bridge
